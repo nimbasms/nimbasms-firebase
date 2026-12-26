@@ -128,3 +128,8 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# Firebase extension parameters (may hold API credentials)
+extensions/*.env
+extensions/*.env.local
+extensions/*.secret.local
