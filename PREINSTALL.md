@@ -1,33 +1,41 @@
-Use this extension to send messages (SMS) using the [Messaging API](https://developers.nimbasms.com) based on information from documents added to a specified Cloud Firestore collection. The extension will also record the delivery status of each message.
+Use this extension to send messages (SMS) and create contacts with the [Nimba SMS API](https://developers.nimbasms.com) from authenticated HTTP functions.
 
-Adding a document triggers this extension to send a message built from the document's fields. The document's fields specify who to send the message to and the body of the message and can optionally define the number to send the message from.
+### Who can call the functions
 
-Here's an example document that would trigger this extension:
+Both functions only accept `POST` requests that carry a Firebase ID token with the custom claim `nimbasms: true`. Being signed in is not enough. Grant the claim from a trusted environment, only to users allowed to spend your SMS credit:
 
 ```js
-admin.firestore().collection('messages').add({
-  to: ['+224623000000'],
-  sendername: 'SMS 9080',
-  message: 'Hello from Firebase!'
+await admin.auth().setCustomUserClaims(uid, { nimbasms: true });
+```
+
+The user must refresh their ID token (`user.getIdToken(true)`) after the claim is granted. A revoked claim stops working when the current ID token expires, within one hour.
+
+### Send a message
+
+```js
+await fetch(SEND_MESSAGE_URL, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${await user.getIdToken()}`,
+  },
+  body: JSON.stringify({ to: "+224623000000", message: "Hello from Firebase!" }),
 });
 ```
 
-#### Required fields
+| Function | Field | Description |
+| --- | --- | --- |
+| `sendMessage` | `to` | Phone number, 8 to 15 digits with an optional leading `+` |
+| `sendMessage` | `message` | Text of the message, 1600 characters at most |
+| `addContact` | `name` | Name of the contact |
+| `addContact` | `numero` | Phone number of the contact |
+| `addContact` | `groups` | Optional list of group names |
 
-| Field  | Description                                                                                                                                                     |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `to`   | The phone number or WhatsApp number you want to send the message to. Phone numbers should be in [e.164 format](https://www.twilio.com/docs/glossary/what-e164). |
-| `body` | The body of the message                                                                                                                                         |
+The sender name always comes from the extension configuration.
 
 #### Additional setup
 
 Before installing this extension, make sure:
 
-* You have [set up a Cloud Firestore database](https://firebase.google.com/docs/firestore/quickstart) in your Firebase project
-* You have [signed up for a Nimba SMS account](https://www.nimbasms.com)
-
-##### Sending SMS
-
-* You will need a [Nimba SMS SenderName](https://www.nimbasms.com/app/campaigns/sender-names) that is capable of sending SMS messages
-
-Usage of this extension also requires you to have a [Nimba SMS Account](https://www.nimbasms.com/)
+* You have enabled [Firebase Authentication](https://firebase.google.com/docs/auth) in your Firebase project
+* You have a [Nimba SMS account](https://www.nimbasms.com) and an approved [sender name](https://www.nimbasms.com/app/campaigns/sender-names)

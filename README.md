@@ -1,81 +1,71 @@
 # nimbasms-firebase
-Firebase extensions for Nimba SMS API
+Firebase extension for the Nimba SMS API
 
 **Author**: Nimba SMS (**[https://www.nimbasms.com](https://www.nimbasms.com)**)
 
-**Description**: Sends a message using the Nimba SMS API based on the contents of a document written to a specified Cloud Firestore collection.
+**Details**: Use this extension to send messages (SMS) and create contacts with the [Nimba SMS API](https://developers.nimbasms.com) from authenticated HTTP functions.
 
-**Details**: Use this extension to send messages (SMS) using the [Nimba SMS Messaging API](https://developers.nimbasms.com) based on information from documents added to a specified Cloud Firestore collection.
+### Who can call the functions
 
-Adding a document triggers this extension to send a message built from the document's fields. The document's fields specify who to send the message to and the body of the message and can optionally define the number to send the message from.
-
-Here's an example document that would trigger this extension:
+Both functions only accept `POST` requests that carry a Firebase ID token with the custom claim `nimbasms: true`. Being signed in is not enough. Grant the claim from a trusted environment, only to users allowed to spend your SMS credit:
 
 ```js
-admin.firestore().collection('messages').add({
-  to: ['+224623000000'],
-  sendername: 'SMS 9080',
-  message: 'Hello from Firebase!'
+await admin.auth().setCustomUserClaims(uid, { nimbasms: true });
+```
+
+The user must refresh their ID token (`user.getIdToken(true)`) after the claim is granted. A revoked claim stops working when the current ID token expires, within one hour.
+
+### Send a message
+
+```js
+await fetch(SEND_MESSAGE_URL, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${await user.getIdToken()}`,
+  },
+  body: JSON.stringify({ to: "+224623000000", message: "Hello from Firebase!" }),
 });
 ```
 
-#### Required fields
+| Function | Field | Description |
+| --- | --- | --- |
+| `sendMessage` | `to` | Phone number, 8 to 15 digits with an optional leading `+` |
+| `sendMessage` | `message` | Text of the message, 1600 characters at most |
+| `addContact` | `name` | Name of the contact |
+| `addContact` | `numero` | Phone number of the contact |
+| `addContact` | `groups` | Optional list of group names |
 
-| Field  | Description                                                                                                                                                     |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `to`   | The phone number you want to send the message to. |
-| `sendername`   | The Sender Name for expeditor. |
-| `message` | The body of the message                                                                                                                                         |
-
+The sender name always comes from the extension configuration.
 
 #### Additional setup
 
-Before installing this extension, make sure:
-
-* You have [set up a Cloud Firestore database](https://firebase.google.com/docs/firestore/quickstart) in your Firebase project
-
-##### Sending SMS
-
-* You will need a [Nimba SMS SenderName](https://www.nimbasms.com/app/campaigns/sender-names) that is capable of sending SMS messages
-
+* Enable [Firebase Authentication](https://firebase.google.com/docs/auth) in your project
+* You will need an approved [Nimba SMS SenderName](https://www.nimbasms.com/app/campaigns/sender-names)
 
 #### Billing
 To install an extension, your project must be on the [Blaze (pay as you go) plan](https://firebase.google.com/pricing)
 
 - You will be charged a small amount (typically around $0.01/month) for the Firebase resources required by this extension (even if it is not used).
 - This extension uses other Firebase and Google Cloud Platform services, which have associated charges if you exceed the service’s free tier:
-  - Cloud Firestore
-  - Cloud Functions (Node.js 10+ runtime. [See FAQs](https://firebase.google.com/support/faq#extensions-pricing))
+  - Cloud Functions (Node.js 22 runtime. [See FAQs](https://firebase.google.com/support/faq#extensions-pricing))
   - Cloud Secret Manager
 
 Usage of this extension also requires you to have a [Nimba SMS Account](https://www.nimbasms.com/)
 
-
-
 **Configuration Parameters:**
 
-* Nimba SMS Account Sid: What is your Nimba SMS Account Sid? You can find in in your dashboard.
+* Nimba SMS Service ID (SID): available in your dashboard.
 
-* Nimba SMS Auth Token: What is your Nimba SMS Auth Token? You can find it in your dashboard.
+* Nimba SMS Auth Token: available in your dashboard, stored in Secret Manager.
 
-* Message documents collection: What is the path to the collection that contains the documents used to build and send the messages?
+* Sender name: approved sender name used for every message.
 
+* Country Region: `GN` by default.
 
-**Cloud Functions:**
+Never commit `extensions/*.env` files: they hold your credentials.
 
-* **sendMessage:** An HTTP Call Send Message with specifics params.
+# Build and deploy
+Run the tests with `cd functions && npm ci && npm test`.
 
-* **addContact:** An HTTP Call to save contact number to your Nimba SMS account.
-
-
-**Access Required**:
-
-
-This extension will operate with the following project IAM roles:
-
-* datastore.user (Reason: Allows this extension to access Cloud Firestore to read and process added message documents.)
-
-# Build and deployer
-First update version in `extensions.yaml` and `CHANGELOG.md` and pussh to `main`
-
-them : `firebase ext:dev:upload nimbasmsapi/nimbasmsapi`
+Update the version in `extension.yaml` and `CHANGELOG.md`, push to `main`, then run `firebase ext:dev:upload nimbasmsapi/nimbasmsapi`.
