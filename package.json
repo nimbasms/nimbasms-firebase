@@ -37,6 +37,6 @@
     "typescript": "^4.4.3"
   },
   "dependencies": {
-    "nimbasms": "^1.0.0"
+    "nimbasms": "^2.0.0"
   }
 }

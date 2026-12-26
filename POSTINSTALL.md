@@ -1,38 +1,40 @@
 ### See it in action
 
-You can test out this extension right away!
+* `sendMessage`: `${function:sendMessage.url}`
+* `addContact`: `${function:addContact.url}`
 
-1.  Go to your [Cloud Firestore dashboard](https://console.firebase.google.com/project/${param:PROJECT_ID}/firestore/data) in the Firebase console.
+### Who can call the functions
 
-2.  If it doesn't already exist, create the collection you specified during installation: `${param:MESSAGE_COLLECTION}`.
-
-3.  Add a document with a `to` field and a `body` field with the following content:
-
-    ```js
-    to: ["YOUR_PHONE_NUMBER"],
-    sendername: "SENDER_NAME",
-    body: "Hello from Firebase!"
-    ```
-
-**Note:** You can also use the [Firebase Admin SDK](https://firebase.google.com/docs/admin/setup) to add a document:
+Both functions only accept `POST` requests that carry a Firebase ID token with the custom claim `nimbasms: true`. Being signed in is not enough. Grant the claim from a trusted environment, only to users allowed to spend your SMS credit:
 
 ```js
-admin
-  .firestore()
-  .collection("${param:MESSAGE_COLLECTION}")
-  .add({
-    to: ["YOUR_PHONE_NUMBER"],
-    sendername: "SENDER_NAME",
-    message: "Hello from Firebase!"
-  })
-  .then(() => console.log("Queued message for delivery!"));
+await admin.auth().setCustomUserClaims(uid, { nimbasms: true });
 ```
 
-### Using this extension
+The user must refresh their ID token (`user.getIdToken(true)`) after the claim is granted. A revoked claim stops working when the current ID token expires, within one hour.
 
-After its installation, this extension monitors all document writes to the `${param:MESSAGE_COLLECTION}` collection. Messages are delivered based on the contents of the document's fields. The document's fields specify who to send the message to and the body of the message and can optionally define the number to send the message from.
+### Send a message
 
+```js
+await fetch(SEND_MESSAGE_URL, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${await user.getIdToken()}`,
+  },
+  body: JSON.stringify({ to: "+224623000000", message: "Hello from Firebase!" }),
+});
+```
 
+| Function | Field | Description |
+| --- | --- | --- |
+| `sendMessage` | `to` | Phone number, 8 to 15 digits with an optional leading `+` |
+| `sendMessage` | `message` | Text of the message, 1600 characters at most |
+| `addContact` | `name` | Name of the contact |
+| `addContact` | `numero` | Phone number of the contact |
+| `addContact` | `groups` | Optional list of group names |
+
+The sender name always comes from the extension configuration.
 
 ### Monitoring
 

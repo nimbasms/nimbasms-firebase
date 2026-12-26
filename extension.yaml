@@ -1,9 +1,9 @@
 name: nimbasmsapi
-version: 1.0.3
+version: 2.0.0
 specVersion: v1beta
 
 displayName: Send Message with Nimba SMS
-description: Send messages using the Nimba SMS API based on content written to a specified Cloud Firestore collection.
+description: Send messages and create contacts with the Nimba SMS API through authenticated HTTP functions.
 
 license: Apache-2.0
 sourceUrl: https://github.com/nimbasms/nimbasms-firebase
@@ -20,25 +20,21 @@ contributors:
     email: harouna@nimbasms.com
     url: https://github.com/hadpro24
 
-roles:
-  - role: datastore.user
-    reason: Allows this extension to access Cloud Firestore to read and process added message documents.
-
 resources:
   - name: sendMessage
     type: firebaseextensions.v1beta.function
     description: >-
-      HTTP request-triggered function that responds with a specified message
+      Authenticated HTTP function that sends an SMS
     properties:
       httpsTrigger: {}
-      runtime: "nodejs18"
+      runtime: nodejs22
   - name: addContact
     type: firebaseextensions.v1beta.function
     description: >-
-      HTTP request-triggered function that save contact to your nimbasms account
+      Authenticated HTTP function that saves a contact to your Nimba SMS account
     properties:
       httpsTrigger: {}
-      runtime: nodejs18
+      runtime: nodejs22
 
 params:
   - param: NIMBASMS_ACCOUNT_SID
@@ -52,6 +48,13 @@ params:
     description: >-
       What is your Nimba SMS Auth Token? You can find it in your dashboard.
     type: secret
+    required: true
+  - param: NIMBASMS_SENDER_NAME
+    label: Sender name
+    description: >-
+      Approved Nimba SMS sender name used for every message. Callers cannot
+      change it.
+    type: string
     required: true
   - param: NIMASMS_COUNTRY
     label: Country Region
